@@ -124,11 +124,11 @@ jobs:
           fi
           ln -s "$RELEASE_DIR" "$APP_DIR/current-next"
           mv -Tf "$APP_DIR/current-next" "$APP_DIR/current"
-          if ! "$PM2_BIN" restart "$PM2_APP_NAME"; then
+          if ! "$PM2_BIN" restart "$PM2_APP_NAME" --update-env; then
             if [ -n "$PREVIOUS_TARGET" ]; then
               ln -s "$PREVIOUS_TARGET" "$APP_DIR/current-rollback"
               mv -Tf "$APP_DIR/current-rollback" "$APP_DIR/current"
-              "$PM2_BIN" restart "$PM2_APP_NAME" || true
+              "$PM2_BIN" restart "$PM2_APP_NAME" --update-env || true
             fi
             exit 1
           fi
@@ -136,7 +136,7 @@ jobs:
             if [ -n "$PREVIOUS_TARGET" ]; then
               ln -s "$PREVIOUS_TARGET" "$APP_DIR/current-rollback"
               mv -Tf "$APP_DIR/current-rollback" "$APP_DIR/current"
-              "$PM2_BIN" restart "$PM2_APP_NAME" || true
+              "$PM2_BIN" restart "$PM2_APP_NAME" --update-env || true
             fi
             exit 1
           fi
