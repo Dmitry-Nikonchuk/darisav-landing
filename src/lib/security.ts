@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export function getAppBaseUrl() {
-  const value = process.env.APP_BASE_URL;
+  const value = process.env.APP_BASE_URL?.trim() ||
+    (process.env.NODE_ENV === "production" ? "https://darisav.by" : undefined);
   if (!value) throw new Error("APP_BASE_URL is not configured");
   const url = new URL(value);
   if (process.env.NODE_ENV === "production" && url.protocol !== "https:") {
