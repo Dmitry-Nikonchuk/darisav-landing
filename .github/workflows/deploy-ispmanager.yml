@@ -106,8 +106,12 @@ jobs:
           if [ -f "$APP_DIR/.env" ]; then
             ln -s "$APP_DIR/.env" "$RELEASE_DIR/.env"
           fi
-          "$NODE_BIN_DIR/node" "$RELEASE_DIR/scripts/run-server-migrations.mjs" "$PM2_BIN" "$PM2_APP_NAME" "$RELEASE_DIR"
           PREVIOUS_TARGET="$(readlink "$APP_DIR/current" || true)"
+          if [ -n "$PREVIOUS_TARGET" ] && [ -d "$PREVIOUS_TARGET/prisma/migrations" ] && diff -qr "$PREVIOUS_TARGET/prisma/migrations" "$RELEASE_DIR/prisma/migrations" >/dev/null; then
+            echo "Prisma migrations are unchanged; skipping database migration step."
+          else
+            "$NODE_BIN_DIR/node" "$RELEASE_DIR/scripts/run-server-migrations.mjs" "$PM2_BIN" "$PM2_APP_NAME" "$RELEASE_DIR"
+          fi
           ln -s "$RELEASE_DIR" "$APP_DIR/current-next"
           mv -Tf "$APP_DIR/current-next" "$APP_DIR/current"
           if ! "$PM2_BIN" restart "$PM2_APP_NAME"; then
