@@ -7,11 +7,23 @@ if (!pm2Bin || !appName || !releaseDir) {
   throw new Error("Usage: run-server-telegram-webhook.mjs <pm2-bin> <app-name> <release-dir>");
 }
 
-const environment = readPm2Environment(pm2Bin, appName, [
-  "APP_BASE_URL",
-  "TELEGRAM_BOT_TOKEN",
-  "TELEGRAM_WEBHOOK_SECRET",
-], resolve(releaseDir, ".env"));
+let environment;
+try {
+  environment = readPm2Environment(pm2Bin, appName, [
+    "APP_BASE_URL",
+    "TELEGRAM_BOT_TOKEN",
+    "TELEGRAM_WEBHOOK_SECRET",
+  ], resolve(releaseDir, ".env"));
+} catch (error) {
+  if (
+    error instanceof Error &&
+    /^(APP_BASE_URL|TELEGRAM_BOT_TOKEN|TELEGRAM_WEBHOOK_SECRET) is missing from PM2 process environment$/.test(error.message)
+  ) {
+    console.warn("Skipping Telegram webhook setup because its server configuration is incomplete.");
+    process.exit(0);
+  }
+  throw error;
+}
 const result = spawnSync(
   process.execPath,
   [resolve(releaseDir, "scripts/set-telegram-webhook.mjs")],
