@@ -79,7 +79,17 @@ jobs:
           SSH_HOST: ${{ vars.ISPMANAGER_SSH_HOST }}
           SSH_USER: ${{ vars.ISPMANAGER_SSH_USER }}
           SSH_PORT: ${{ vars.ISPMANAGER_SSH_PORT }}
-        run: scp -P "${SSH_PORT:-22}" site.tar.gz "$SSH_USER@$SSH_HOST:site-${GITHUB_SHA}.tar.gz"
+        run: |
+          for attempt in 1 2 3; do
+            if scp -P "${SSH_PORT:-22}" site.tar.gz "$SSH_USER@$SSH_HOST:site-${GITHUB_SHA}.tar.gz"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Upload attempt $attempt failed; retrying in 10 seconds."
+              sleep 10
+            fi
+          done
+          exit 1
 
       - name: Install release and restart application
         env:
