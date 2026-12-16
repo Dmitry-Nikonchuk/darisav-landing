@@ -45,7 +45,7 @@ export function getSafeRequestContext(request: Request) {
 }
 
 export function getTelegramClientId() {
-  const clientId = process.env.TELEGRAM_LOGIN_CLIENT_ID;
+  const clientId = process.env.TELEGRAM_LOGIN_CLIENT_ID?.trim() || "8873728578";
   if (!clientId) throw new Error("TELEGRAM_LOGIN_CLIENT_ID is not configured");
   return clientId;
 }
