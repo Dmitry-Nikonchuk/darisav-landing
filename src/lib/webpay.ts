@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { blondeFormulaAmount } from "@/lib/course-pricing";
 import { getAppBaseUrl, safeEqual } from "@/lib/security";
 import type { Order } from "@prisma/client";
 
@@ -46,15 +47,10 @@ export function getWebPayConfiguration() {
     throw new Error("WEBPAY_CURRENCY_ID is not supported by WebPay");
   }
 
-  const amount = getRequired("BLONDE_FORMULA_AMOUNT");
-  if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-    throw new Error("BLONDE_FORMULA_AMOUNT must be a positive amount with up to 2 decimals");
-  }
-
   return {
     testMode,
     currency,
-    amount: Number(amount).toFixed(2),
+    amount: blondeFormulaAmount,
     storeId: getRequired("WEBPAY_STORE_ID"),
     storeName: process.env.WEBPAY_STORE_NAME?.trim() ?? "",
     secretKey: getRequired("WEBPAY_SECRET_KEY"),

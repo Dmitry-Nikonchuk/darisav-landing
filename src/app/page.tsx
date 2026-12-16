@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { blondeFormulaPrice } from "@/lib/course-pricing";
 import {
   useCallback,
   useEffect,
@@ -1513,7 +1514,7 @@ export default function Home() {
                   className="course-card-price course-card-buy"
                   href="/checkout/blonde-formula"
                 >
-                  Забронировать место · 50 BYN
+                  Забронировать место · {blondeFormulaPrice} BYN
                 </a>
                 <button
                   className="course-card-open"
@@ -2612,7 +2613,7 @@ export default function Home() {
                       setActiveCourse(null);
                     }}
                   >
-                    Забронировать место · 50 BYN{" "}
+                    Забронировать место · {blondeFormulaPrice} BYN{" "}
                     <FaArrowRight aria-hidden="true" />
                   </a>
                   <p className="course-payment-links">
