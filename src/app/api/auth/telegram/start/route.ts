@@ -39,13 +39,6 @@ export async function GET(request: Request) {
   } catch (error) {
     // Keep diagnostics useful without ever logging OAuth credentials or cookies.
     const message = error instanceof Error ? error.message : "";
-    const diagnostic = message.startsWith("TELEGRAM_LOGIN_CLIENT_ID")
-      ? "missing_login_client_id"
-      : message.startsWith("APP_SESSION_SECRET")
-        ? "missing_session_secret"
-        : message.startsWith("APP_BASE_URL")
-          ? "missing_base_url"
-          : "other_error";
     console.error("[telegram-auth] Unable to start OAuth", {
       ...requestContext,
       diagnosticId,
@@ -56,10 +49,7 @@ export async function GET(request: Request) {
     // request.url can contain an internal address such as 0.0.0.0:10002.
     return new Response(null, {
       status: 303,
-      headers: {
-        Location: "/checkout/blonde-formula?telegram=unavailable",
-        "X-Telegram-Auth-Diagnostic": diagnostic,
-      },
+      headers: { Location: "/checkout/blonde-formula?telegram=unavailable" },
     });
   }
 }
