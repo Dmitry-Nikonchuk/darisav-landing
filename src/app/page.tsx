@@ -607,6 +607,7 @@ export default function Home() {
   const [courseOrder, setCourseOrder] = useState<string[]>(["blonde", "base"]);
   const [additionalCourses, setAdditionalCourses] = useState<AdditionalCourse[]>([]);
   const [brow, setBrow] = useState(defaultBrowContent);
+  const [browLoaded, setBrowLoaded] = useState(false);
   const baseCourseFaq = brow.faq;
   const baseCourseBenefits = brow.benefits;
   const baseCourseModules = brow.modules;
@@ -640,8 +641,8 @@ export default function Home() {
       .catch(() => undefined);
     fetch("/api/content/brow", { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((value) => { if (value && typeof value === "object" && !Array.isArray(value)) setBrow(value); })
-      .catch(() => undefined);
+      .then((value) => { if (value && typeof value === "object" && !Array.isArray(value)) setBrow(value); if (!controller.signal.aborted) setBrowLoaded(true); })
+      .catch(() => { if (!controller.signal.aborted) setBrowLoaded(true); });
     fetch("/api/content/blonde", { cache: "no-store", signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((value) => { if (value && typeof value === "object" && !Array.isArray(value)) { setBlonde(value); setBlondeCurrency(typeof value.currency === "string" ? value.currency : null); } })
@@ -684,9 +685,34 @@ export default function Home() {
   }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
-  const [activeCourse, setActiveCourse] = useState<"blonde" | "base" | null>(
-    null,
-  );
+  const [requestedCourse, setRequestedCourse] = useState<string | null>(null);
+  useEffect(() => {
+    const syncCourse = () => setRequestedCourse(new URL(window.location.href).searchParams.get("course"));
+    queueMicrotask(syncCourse);
+    window.addEventListener("popstate", syncCourse);
+    return () => window.removeEventListener("popstate", syncCourse);
+  }, []);
+  function selectCourse(id: string | null) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("course", id); else url.searchParams.delete("course");
+    window.history.pushState(null, "", url);
+    setRequestedCourse(id);
+  }
+  const activeCourse = requestedCourse === "blonde" ? "blonde" : requestedCourse === "base" && browLoaded && brow.published && !brow.deleted ? "base" : null;
+  const activeAdditionalCourse = additionalCourses.find((course) => (course.slug === requestedCourse || course.id === requestedCourse));
+  useEffect(() => {
+    if (!activeCourse && !activeAdditionalCourse) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector(".student-gallery-lightbox")) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("course");
+        window.history.pushState(null, "", url);
+        setRequestedCourse(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeCourse, activeAdditionalCourse]);
   const studentWorkImages = (activeCourse === "blonde" ? blonde.photos : brow.photos).filter((photo) => photo.src);
   const [openCourseFaq, setOpenCourseFaq] = useState<number | null>(null);
   const [openBaseModule, setOpenBaseModule] = useState<number | null>(0);
@@ -1241,7 +1267,7 @@ export default function Home() {
                 <button
                   className="course-card-open"
                   type="button"
-                  onClick={() => setActiveCourse("blonde")}
+                  onClick={() => selectCourse("blonde")}
                 >
                   {copy.courseMore} <FaArrowRight aria-hidden="true" />
                 </button>
@@ -1292,7 +1318,7 @@ export default function Home() {
                 <button
                   className="course-card-open"
                   type="button"
-                  onClick={() => setActiveCourse("base")}
+                  onClick={() => selectCourse("base")}
                 >
                   {copy.courseMore} <FaArrowRight aria-hidden="true" />
                 </button>
@@ -1300,7 +1326,7 @@ export default function Home() {
             </div>
           </article>);
             const course = additionalCourses.find((item) => item.id === id);
-            return course ? <AdditionalCourseCard key={id} course={course} copy={copy} /> : null;
+            return course ? <AdditionalCourseCard key={id} course={course} copy={copy} onOpen={() => selectCourse(course.slug ?? id)} /> : null;
           })}
         </div>
         <p className="course-catalog-payment-links">
@@ -1841,6 +1867,19 @@ export default function Home() {
       </footer>
 
 
+      {activeAdditionalCourse && (
+        <div className="course-fullscreen">
+          <section className="course-fullscreen-panel" role="dialog" aria-modal="true" aria-labelledby="additional-course-title">
+            <button className="course-fullscreen-close" type="button" onClick={() => selectCourse(null)} aria-label={copy.courseClose}><FaTimes aria-hidden="true" /></button>
+            <header className="course-detail-hero detail-base"><h2 id="additional-course-title">{activeAdditionalCourse.title}</h2><p>{activeAdditionalCourse.subtitle}</p></header>
+            <div className="course-detail-body">
+              {([["description", copy.courseDescriptionTitle], ["benefits", copy.courseBenefitsTitle], ["program", copy.courseProgram], ["tariffs", copy.courseTariffs], ["faq", copy.courseFaq], ["reviews", copy.navReviews]] as const).map(([key, title]) => activeAdditionalCourse[key] && <section className="course-detail-section" key={key}><h3>{title}</h3><p style={{ whiteSpace: "pre-line" }}>{activeAdditionalCourse[key]}</p></section>)}
+              {activeAdditionalCourse.photos.length > 0 && <section className="course-detail-section additional-course-gallery"><h3>{copy.courseWorks}</h3><div className="additional-course-gallery-grid">{activeAdditionalCourse.photos.map((photo, index) => <a href={photo.src} key={`${photo.src}-${index}`} target="_blank" rel="noopener noreferrer" aria-label={`${copy.courseGalleryOpen}: ${index + 1}`}><Image src={photo.src} alt={photo.alt} width={320} height={320} unoptimized /></a>)}</div></section>}
+              {activeAdditionalCourse.bookingUrl && <a className="button button-burgundy" href={activeAdditionalCourse.bookingUrl} target="_blank" rel="noopener noreferrer">{copy.courseBookingLink}</a>}
+            </div>
+          </section>
+        </div>
+      )}
       {activeCourse && (
         <div className="course-fullscreen">
           <section
@@ -1853,7 +1892,7 @@ export default function Home() {
               className="course-fullscreen-close"
               type="button"
               onClick={() => {
-                setActiveCourse(null);
+                selectCourse(null);
                 setStudentGalleryOpen(false);
               }}
               aria-label={copy.courseClose}
@@ -2255,7 +2294,7 @@ export default function Home() {
                     className="button button-burgundy course-detail-book"
                     href="/checkout/blonde-formula"
                     onClick={() => {
-                      setActiveCourse(null);
+                      selectCourse(null);
                     }}
                   >
                     {copy.courseBooking}{blondeCurrency && ` · ${formatCourseAmount(blonde.price, blondeCurrency)}`}{" "}
