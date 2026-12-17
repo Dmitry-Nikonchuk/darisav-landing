@@ -516,6 +516,9 @@ body.portfolio-lightbox-open { overflow: hidden; }
 .course-catalog-heading h2 { margin: 0; color: var(--burgundy); font-family: var(--font-display); font-size: clamp(42px, 6vw, 74px); font-weight: 400; line-height: .98; letter-spacing: -.04em; }
 .course-catalog-heading > p:last-child { max-width: 570px; margin: 20px 0 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
 .course-catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: min(100%, 1280px); margin: auto; }
+.additional-course-gallery { margin-top: 1rem; }
+.additional-course-gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+.additional-course-gallery-grid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 .course-card { display: grid; grid-template-columns: .83fr 1.17fr; min-height: 470px; overflow: hidden; color: var(--cashmere); background: var(--maroon); box-shadow: 0 24px 60px rgba(51,28,29,.14); }
 .course-card-image { position: relative; min-height: 100%; overflow: hidden; background: #4a3033; }
 .course-card-image::after { position: absolute; inset: 0; content: ""; background: linear-gradient(0deg, rgba(37,10,19,.3), transparent 60%); }

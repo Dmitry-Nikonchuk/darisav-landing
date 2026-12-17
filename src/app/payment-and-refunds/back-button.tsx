@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-export default function BackButton() {
+export default function BackButton({ label }: { label: string }) {
   const router = useRouter();
 
   function goBack() {
@@ -15,7 +15,7 @@ export default function BackButton() {
 
   return (
     <button className="checkout-back-link checkout-back-button" type="button" onClick={goBack}>
-      ← Назад
+      {label}
     </button>
   );
 }

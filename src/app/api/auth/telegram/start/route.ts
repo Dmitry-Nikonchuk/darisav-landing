@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const popup = url.searchParams.get("popup") === "1";
-    const state = createOAuthState(popup);
+    const state = createOAuthState(popup, url.searchParams.get("returnTo") === "admin" ? "/admin" : "/checkout/blonde-formula");
     diagnosticId = state.diagnosticId;
     logTelegramAuth("oauth_start", {
       ...requestContext,

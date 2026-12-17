@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FaArrowRight, FaTelegramPlane } from "react-icons/fa";
+import type { PaymentCopy } from "@/lib/payment-copy";
 
 type AuthState = "checking" | "authenticated" | "anonymous";
 
-export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: string }) {
+export default function BlondeFormulaCheckout({ priceLabel, expectedAmount, expectedCurrency, title, subtitle, eyebrow, copy }: { priceLabel: string; expectedAmount: string | null; expectedCurrency: string | null; title: string; subtitle: string; eyebrow: string; copy: PaymentCopy }) {
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -18,9 +19,9 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
       setAuthState(data.authenticated ? "authenticated" : "anonymous");
     } catch {
       setAuthState("anonymous");
-      setMessage("Не удалось проверить вход. Обновите страницу и попробуйте снова.");
+      setMessage(copy.loginCheckFailed);
     }
-  }, []);
+  }, [copy.loginCheckFailed]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void refreshSession(), 0);
@@ -32,10 +33,10 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
         return;
       }
       if (event.data.success) {
-        setMessage("Вход через Telegram подтверждён.");
+        setMessage(copy.loginSuccess);
         void refreshSession();
       } else {
-        setMessage("Не удалось войти через Telegram. Попробуйте ещё раз.");
+        setMessage(copy.loginFailed);
       }
     };
     window.addEventListener("message", onMessage);
@@ -43,7 +44,7 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
       window.clearTimeout(timer);
       window.removeEventListener("message", onMessage);
     };
-  }, [refreshSession]);
+  }, [refreshSession, copy.loginSuccess, copy.loginFailed]);
 
   function startTelegramLogin() {
     setMessage("");
@@ -80,7 +81,7 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
       const response = await fetch("/api/checkout/blonde-formula", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        body: JSON.stringify({ expectedAmount, expectedCurrency }),
       });
       const data = (await response.json()) as {
         action?: string;
@@ -89,7 +90,7 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
       };
       if (!response.ok || !data.action || !data.fields) {
         if (response.status === 401) setAuthState("anonymous");
-        throw new Error(data.error ?? "Не удалось подготовить оплату.");
+        throw new Error(data.error ?? copy.prepareFailed);
       }
 
       const paymentUrl = new URL(data.action);
@@ -97,7 +98,7 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
         paymentUrl.protocol !== "https:" ||
         !["securesandbox.webpay.by", "payment.webpay.by"].includes(paymentUrl.hostname)
       ) {
-        throw new Error("Получен недопустимый адрес платёжной страницы.");
+        throw new Error(copy.invalidPaymentUrl);
       }
 
       const form = document.createElement("form");
@@ -117,7 +118,7 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
       setMessage(
         error instanceof Error
           ? error.message
-          : "Не удалось начать оплату. Попробуйте ещё раз.",
+          : copy.paymentFailed,
       );
       setBusy(false);
     }
@@ -126,41 +127,40 @@ export default function BlondeFormulaCheckout({ priceLabel }: { priceLabel: stri
   return (
     <main className="checkout-page">
       <Link className="checkout-back-link" href="/#course">
-        ← Вернуться к курсам
+        {copy.checkoutBack}
       </Link>
       <section className="checkout-panel" aria-labelledby="checkout-title">
-        <p className="eyebrow eyebrow-burgundy">Повышение квалификации · Онлайн</p>
-        <h1 id="checkout-title">BLONDE FORMULA</h1>
-        <p className="checkout-description">Осветление бровей от А до Я · 8 видеоуроков · доступ навсегда</p>
+        <p className="eyebrow eyebrow-burgundy">{eyebrow}</p>
+        <h1 id="checkout-title">{title}</h1>
+        <p className="checkout-description">{subtitle}</p>
         <p className="checkout-price">{priceLabel}</p>
         <p className="checkout-copy">
-          Войдите через Telegram. После подтверждённой оплаты бот автоматически
-          одобрит заявку на вступление в закрытый канал с курсом.
+          {copy.checkoutIntro}
         </p>
 
         {authState === "checking" && (
-          <p className="checkout-status" role="status">Проверяем вход через Telegram…</p>
+          <p className="checkout-status" role="status">{copy.checkoutChecking}</p>
         )}
         {authState === "anonymous" && (
           <button className="button button-burgundy checkout-action" type="button" onClick={startTelegramLogin}>
-            <FaTelegramPlane aria-hidden="true" /> Войти через Telegram
+            <FaTelegramPlane aria-hidden="true" /> {copy.checkoutLogin}
           </button>
         )}
         {authState === "authenticated" && (
-          <button className="button button-burgundy checkout-action" type="button" onClick={beginPayment} disabled={busy}>
-            {busy ? "Готовим защищённую оплату…" : "Перейти к оплате"}
+          <button className="button button-burgundy checkout-action" type="button" onClick={beginPayment} disabled={busy || !expectedAmount || !expectedCurrency}>
+            {busy ? copy.checkoutBusy : copy.checkoutPay}
             {!busy && <FaArrowRight aria-hidden="true" />}
           </button>
         )}
         {message && <p className="checkout-status" role="status">{message}</p>}
         <p className="checkout-terms-link">
-          Перед оплатой ознакомьтесь с{" "}
-          <Link href="/payment-and-refunds">порядком получения доступа, отмены заказа и возврата</Link>
-          {" "}и{" "}
-          <a href="/documents/public-contract.pdf" target="_blank" rel="noopener noreferrer">публичным договором</a>.
+          {copy.checkoutTermsBefore}{" "}
+          <Link href="/payment-and-refunds">{copy.checkoutTermsLink}</Link>
+          {" "}{copy.checkoutTermsAnd}{" "}
+          <a href="/legal/public-contract" target="_blank" rel="noopener noreferrer">{copy.checkoutTermsContract}</a>.
         </p>
         <p className="checkout-footnote">
-          Данные карты вводятся только на защищённой странице WebPay.
+          {copy.checkoutFootnote}
         </p>
       </section>
     </main>

@@ -1,19 +1,27 @@
 import BlondeFormulaCheckout from "./checkout-client";
 import { getWebPayConfiguration } from "@/lib/webpay";
+import { getBlondeContent } from "@/lib/blonde-content-server";
+import { defaultBlondeContent } from "@/lib/blonde-content";
+import { formatCourseAmount } from "@/lib/course-pricing";
+import { getPaymentCopy } from "@/lib/payment-copy-server";
+import { defaultPaymentCopy } from "@/lib/payment-copy";
 
 export const dynamic = "force-dynamic";
 
-export default function BlondeFormulaCheckoutPage() {
-  let priceLabel = "Оплата временно недоступна";
+export default async function BlondeFormulaCheckoutPage() {
+  const copy = await getPaymentCopy().catch(() => defaultPaymentCopy);
+  let priceLabel: string = copy.unavailable;
+  let expectedAmount: string | null = null;
+  let expectedCurrency: string | null = null;
+  let content = defaultBlondeContent;
   try {
-    const { amount, currency } = getWebPayConfiguration();
-    priceLabel = `${new Intl.NumberFormat("ru-RU", {
-      minimumFractionDigits: amount.endsWith(".00") ? 0 : 2,
-      maximumFractionDigits: 2,
-    }).format(Number(amount))} ${currency}`;
+    const [course, configuration] = await Promise.all([getBlondeContent(), Promise.resolve(getWebPayConfiguration())]);
+    content = course;
+    expectedAmount = course.price;
+    expectedCurrency = configuration.currency;
+    priceLabel = formatCourseAmount(course.price, configuration.currency);
   } catch {
-    // Keep checkout accessible to show the Telegram login and a clear setup state.
+    // Payment stays disabled until the current price and configuration can be read.
   }
-
-  return <BlondeFormulaCheckout priceLabel={priceLabel} />;
+  return <BlondeFormulaCheckout priceLabel={priceLabel} expectedAmount={expectedAmount} expectedCurrency={expectedCurrency} title={content.title} subtitle={content.subtitle} eyebrow={content.eyebrow} copy={copy} />;
 }

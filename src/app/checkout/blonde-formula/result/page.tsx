@@ -1,12 +1,15 @@
 import BlondeFormulaResult from "./result-client";
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
+import { getPaymentCopy } from "@/lib/payment-copy-server";
+import { defaultPaymentCopy } from "@/lib/payment-copy";
 
 export const dynamic = "force-dynamic";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default async function BlondeFormulaResultPage({ searchParams }: PageProps) {
+  const copy = await getPaymentCopy().catch(() => defaultPaymentCopy);
   const params = await searchParams;
   const rawOrderId = params.orderId ?? params.wsb_order_num;
   const siteOrderId = Array.isArray(rawOrderId) ? rawOrderId[0] : rawOrderId;
@@ -22,10 +25,10 @@ export default async function BlondeFormulaResultPage({ searchParams }: PageProp
       <main className="checkout-page">
         <section className="checkout-panel" aria-labelledby="result-title">
           <p className="eyebrow eyebrow-burgundy">BLONDE FORMULA</p>
-          <h1 id="result-title">Не удалось найти заказ</h1>
-          <p className="checkout-copy">Вернитесь к курсу и начните оформление заново.</p>
+          <h1 id="result-title">{copy.resultMissing}</h1>
+          <p className="checkout-copy">{copy.resultMissingText}</p>
           <Link className="button button-burgundy checkout-action" href="/checkout/blonde-formula">
-            Перейти к оформлению <FaArrowRight aria-hidden="true" />
+            {copy.resultCheckout} <FaArrowRight aria-hidden="true" />
           </Link>
         </section>
       </main>
@@ -34,6 +37,7 @@ export default async function BlondeFormulaResultPage({ searchParams }: PageProp
 
   return (
     <BlondeFormulaResult
+      copy={copy}
       siteOrderId={siteOrderId}
       transactionId={transactionId && /^\d+$/.test(transactionId) ? transactionId : undefined}
       cancelled={cancelled}

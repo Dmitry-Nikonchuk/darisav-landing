@@ -4,6 +4,8 @@ import { getTelegramSession } from "@/lib/telegram-auth";
 import { getWebPayConfiguration, createWebPayForm } from "@/lib/webpay";
 import { isSameOriginRequest, jsonError } from "@/lib/security";
 import { randomUUID } from "node:crypto";
+import { getBlondeContent } from "@/lib/blonde-content-server";
+import { courseAmountSchema } from "@/lib/course-pricing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +17,12 @@ export async function POST(request: Request) {
 
   try {
     const configuration = getWebPayConfiguration();
+    const course = await getBlondeContent();
+    const body = await request.json().catch(() => null) as { expectedAmount?: unknown; expectedCurrency?: unknown } | null;
+    const expectedAmount = courseAmountSchema.safeParse(body?.expectedAmount);
+    if (!expectedAmount.success || expectedAmount.data !== course.price || body?.expectedCurrency !== configuration.currency) {
+      return jsonError("Цена могла измениться. Обновите страницу и проверьте сумму перед оплатой.", 409);
+    }
     const prisma = getPrisma();
     const telegramUserId = BigInt(session.telegramUserId);
     const now = new Date();
@@ -22,7 +30,7 @@ export async function POST(request: Request) {
       data: {
         siteOrderId: `BF-${randomUUID().replaceAll("-", "")}`,
         productCode: "BLONDE_FORMULA",
-        amount: configuration.amount,
+        amount: course.price,
         currency: configuration.currency,
         status: OrderStatus.pending_payment,
         telegramUserId,

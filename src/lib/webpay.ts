@@ -1,5 +1,4 @@
 import { createHash, randomBytes } from "node:crypto";
-import { blondeFormulaAmount } from "@/lib/course-pricing";
 import { getAppBaseUrl, safeEqual } from "@/lib/security";
 import type { Order } from "@prisma/client";
 
@@ -37,20 +36,24 @@ function getRequired(name: string) {
   return value;
 }
 
+export function getWebPayCurrency() {
+  const currency = getRequired("WEBPAY_CURRENCY_ID").toUpperCase();
+  if (!["BYN", "USD", "EUR", "RUB"].includes(currency)) {
+    throw new Error("WEBPAY_CURRENCY_ID is not supported by WebPay");
+  }
+  return currency;
+}
+
 export function getWebPayConfiguration() {
   const testMode = getRequired("WEBPAY_TEST");
   if (testMode !== "0" && testMode !== "1") {
     throw new Error("WEBPAY_TEST must be 1 (sandbox) or 0 (production)");
   }
-  const currency = getRequired("WEBPAY_CURRENCY_ID").toUpperCase();
-  if (!["BYN", "USD", "EUR", "RUB"].includes(currency)) {
-    throw new Error("WEBPAY_CURRENCY_ID is not supported by WebPay");
-  }
+  const currency = getWebPayCurrency();
 
   return {
     testMode,
     currency,
-    amount: blondeFormulaAmount,
     storeId: getRequired("WEBPAY_STORE_ID"),
     storeName: process.env.WEBPAY_STORE_NAME?.trim() ?? "",
     secretKey: getRequired("WEBPAY_SECRET_KEY"),

@@ -23,7 +23,7 @@ export type TelegramOAuthState = {
   nonce: string;
   verifier: string;
   popup: boolean;
-  returnTo: "/checkout/blonde-formula";
+  returnTo: "/checkout/blonde-formula" | "/admin";
   exp: number;
 };
 
@@ -54,14 +54,14 @@ export function getTelegramCallbackUrl() {
   return new URL("/api/auth/telegram/callback", getAppBaseUrl()).toString();
 }
 
-export function createOAuthState(popup: boolean): TelegramOAuthState {
+export function createOAuthState(popup: boolean, returnTo: TelegramOAuthState["returnTo"] = "/checkout/blonde-formula"): TelegramOAuthState {
   return {
     diagnosticId: randomBytes(12).toString("hex"),
     state: randomBytes(32).toString("base64url"),
     nonce: randomBytes(32).toString("base64url"),
     verifier: randomBytes(48).toString("base64url"),
     popup,
-    returnTo: "/checkout/blonde-formula",
+    returnTo,
     exp: Math.floor(Date.now() / 1000) + 600,
   };
 }
