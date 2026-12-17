@@ -18,9 +18,9 @@ import { getPrisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function finishLogin(popup: boolean, success: boolean, diagnosticId?: string) {
+function finishLogin(popup: boolean, success: boolean, diagnosticId?: string, returnTo: "/admin" | "/checkout/blonde-formula" = "/checkout/blonde-formula") {
   const baseUrl = getAppBaseUrl();
-  const target = new URL("/checkout/blonde-formula", baseUrl);
+  const target = new URL(returnTo, baseUrl);
   if (!success) {
     target.searchParams.set("telegram", "failed");
     if (diagnosticId) target.searchParams.set("diag", diagnosticId);
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
   });
   let responseForFailure: Response;
   try {
-    responseForFailure = finishLogin(oauthState?.popup ?? false, false, diagnosticId);
+    responseForFailure = finishLogin(oauthState?.popup ?? false, false, diagnosticId, oauthState?.returnTo === "/admin" ? "/admin" : "/checkout/blonde-formula");
     clearCookie(responseForFailure, TELEGRAM_OAUTH_COOKIE);
   } catch (error) {
     logTelegramAuth("callback_failure_response_error", {
@@ -125,7 +125,7 @@ export async function GET(request: Request) {
       telegramUserId: identity.telegramUserId,
       exp: Math.floor(Date.now() / 1000) + TELEGRAM_SESSION_SECONDS,
     };
-    const response = finishLogin(oauthState.popup, true, diagnosticId);
+    const response = finishLogin(oauthState.popup, true, diagnosticId, oauthState.returnTo === "/admin" ? "/admin" : "/checkout/blonde-formula");
     clearCookie(response, TELEGRAM_OAUTH_COOKIE);
     setSignedCookie(response, TELEGRAM_SESSION_COOKIE, session, TELEGRAM_SESSION_SECONDS);
     logTelegramAuth("callback_succeeded", { diagnosticId, popup: oauthState.popup, sessionCookieSet: true });

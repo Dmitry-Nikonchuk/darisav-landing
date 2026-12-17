@@ -1,76 +1,23 @@
+import { getSiteDetails } from "@/lib/site-details-server";
+import { defaultSiteDetails } from "@/lib/site-details";
+import { getPaymentCopy } from "@/lib/payment-copy-server";
+import { defaultPaymentCopy } from "@/lib/payment-copy";
 import type { Metadata } from "next";
 import BackButton from "./back-button";
 
-export const metadata: Metadata = {
-  title: "Оплата, получение доступа и возврат",
-  description:
-    "Порядок оплаты курса BLONDE FORMULA через WEBPAY, получения доступа, отмены заказа и возврата денежных средств.",
-};
-
-export default function PaymentAndRefundsPage() {
-  return (
-    <main className="checkout-page payment-terms-page">
-      <BackButton />
-      <article className="checkout-panel payment-terms-panel">
-        <p className="eyebrow eyebrow-burgundy">BLONDE FORMULA · Онлайн-курс</p>
-        <h1>Оплата, получение доступа и возврат</h1>
-
-        <section>
-          <h2>Как оформить заказ</h2>
-          <ol>
-            <li>Нажмите кнопку «Забронировать место».</li>
-            <li>Войдите через Telegram, вернитесь на сайт и нажмите кнопку «Перейти к оплате». Вы будете перенаправлены на защищённую страницу WEBPAY.</li>
-            <li>Введите данные банковской карты на странице WEBPAY и подтвердите платёж.</li>
-            <li>После подтверждения оплаты бот одобрит вашу заявку на вступление в закрытый Telegram-канал с уроками.</li>
-          </ol>
-          <p>Курс предоставляется онлайн. Физическая доставка не требуется.</p>
-        </section>
-
-        <section>
-          <h2>Оплата банковской картой</h2>
-          <p>
-            Оплата услуги банковской платёжной картой производится через систему WEBPAY. Подробнее о системе —{" "}
-            <a href="https://www.webpay.by" target="_blank" rel="noopener noreferrer">на сайте webpay.by</a>.
-          </p>
-          <p>
-            Безопасный сервер WEBPAY устанавливает шифрованное соединение по защищенному протоколу TLS и конфиденциально принимает от клиента данные его платёжной карты (номер карты, имя держателя, дату окончания действия, и контрольный номер банковской карточке CVC/CVC2).
-          </p>
-          <p>
-            После совершения оплаты с использованием банковской карты необходимо сохранять полученные карт-чеки (подтверждения об оплате) для сверки с выпиской из карт-счёта (с целью подтверждения совершённых операций в случае возникновения спорных ситуаций).
-          </p>
-        </section>
-
-        <section>
-          <h2>Отмена заказа и возврат</h2>
-          <p>
-            Вы можете отказаться от курса до предоставления доступа к материалам. В этом случае возвращается 100% оплаченной стоимости.
-          </p>
-          <p>
-            После предоставления доступа возврат производится за вычетом фактически понесённых исполнителем расходов. Если доступ не был предоставлен по вине исполнителя, вы можете потребовать предоставления доступа или возврата уплаченной суммы.
-          </p>
-          <p>
-            Для отмены заказа и возврата направьте письменное заявление на{" "}
-            <a href="mailto:daruwell2007@gmail.com">daruwell2007@gmail.com</a>. Укажите курс, дату оплаты и номер заказа, если он у вас есть. Возврат денежных средств по публичному договору осуществляется в течение 7 рабочих дней с момента получения заявления исполнителем.
-          </p>
-          <p>
-            При оплате банковской платежной картой возврат денежных средств осуществляется на карточку, с которой была произведена оплата.
-          </p>
-        </section>
-
-        <section>
-          <h2>Если доступ не получен</h2>
-          <p>
-            В случае, если Вы не получили заказ (не оказана услуга), Вам необходимо обратиться в службу технической поддержки по телефону{" "}
-            <a href="tel:+375297887992">+375 (29) 788-79-92</a> или e-mail{" "}
-            <a href="mailto:daruwell2007@gmail.com">daruwell2007@gmail.com</a>. Менеджеры Вас проконсультируют.
-          </p>
-        </section>
-
-        <p className="payment-terms-contract">
-          Подробные условия приведены в{" "}
-          <a href="/documents/public-contract.pdf" target="_blank" rel="noopener noreferrer">публичном договоре</a>.
-        </p>
-      </article>
-    </main>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getPaymentCopy().catch(() => defaultPaymentCopy);
+  return { title: copy.title, description: copy.metaDescription };
+}
+export const dynamic = "force-dynamic";
+export default async function PaymentAndRefundsPage() {
+  const [details, copy] = await Promise.all([getSiteDetails().catch(() => defaultSiteDetails), getPaymentCopy().catch(() => defaultPaymentCopy)]);
+  return <main className="checkout-page payment-terms-page"><BackButton label={copy.back} /><article className="checkout-panel payment-terms-panel">
+    <p className="eyebrow eyebrow-burgundy">{copy.eyebrow}</p><h1>{copy.title}</h1>
+    <section><h2>{copy.orderTitle}</h2><ol><li>{copy.step1}</li><li>{copy.step2}</li><li>{copy.step3}</li><li>{copy.step4}</li></ol><p>{copy.delivery}</p></section>
+    <section><h2>{copy.cardTitle}</h2><p>{copy.webpayIntro}{" "}<a href="https://www.webpay.by" target="_blank" rel="noopener noreferrer">{copy.webpayLink}</a>.</p><p>{copy.security}</p><p>{copy.receipt}</p></section>
+    <section><h2>{copy.refundTitle}</h2><p>{copy.refundBeforeAccess}</p><p>{copy.refundAfterAccess}</p><p>{copy.refundBeforeEmail}{" "}<a href={`mailto:${details.email}`}>{details.email}</a>. {copy.refundAfterEmail}</p><p>{copy.refundCard}</p></section>
+    <section><h2>{copy.supportTitle}</h2><p>{copy.supportBeforePhone}{" "}<a href={`tel:${details.phone.replace(/[^+\d]/g, "")}`}>{details.phone}</a>{" "}{copy.supportBetween}{" "}<a href={`mailto:${details.email}`}>{details.email}</a>. {copy.supportAfter}</p></section>
+    <p className="payment-terms-contract">{copy.contractBefore}{" "}<a href="/legal/public-contract" target="_blank" rel="noopener noreferrer">{copy.contractLink}</a>.</p>
+  </article></main>;
 }

@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Админ-панель
+
+Админ-панель доступна по адресу `/admin` после входа через Telegram. Для доступа укажите в `ADMIN_TELEGRAM_IDS` числовые Telegram ID администраторов через запятую. Подпись сессии использует существующий `APP_SESSION_SECRET`.
+
+Перед запуском примените миграции командой `npm run db:migrate:deploy` и задайте `SITE_UPLOAD_DIR`: абсолютный путь к постоянной директории с правом записи для пользователя Node.js. Эта директория должна находиться вне папки, заменяемой при развёртывании, и входить в резервные копии вместе с MySQL. Разрешены JPG, PNG, WebP и PDF до 10 МБ. Загруженные файлы становятся доступны посетителям по адресу `/uploads/...`.
+
+Разделы сохраняются отдельными кнопками. После добавления или удаления курса сохраните список перед изменением общего порядка. BROW STYLIST можно скрыть, удалить из публикации и восстановить; BLONDE FORMULA сохраняет существующую оплату и выдачу доступа. Новый курс создаётся без онлайн-оплаты: заполните сведения, добавьте ссылку для записи, включите публикацию и сохраните. Изменения появляются на сайте при следующей загрузке страницы.

@@ -6,6 +6,12 @@ datasource db {
   provider = "mysql"
 }
 
+model SiteContent {
+  section   String   @id @db.VarChar(64)
+  value     Json
+  updatedAt DateTime @updatedAt @db.DateTime(3)
+}
+
 enum OrderStatus {
   pending_payment
   paid
